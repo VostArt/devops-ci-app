@@ -18,10 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
@@ -42,10 +42,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
@@ -70,7 +70,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
       - name: Normalize image name
         run: echo "IMAGE_NAME=${IMAGE_NAME,,}" >> "$GITHUB_ENV"
@@ -129,41 +129,6 @@ jobs:
           docker push "${IMAGE_NAME}:latest"
 
   deploy:
-    needs: image
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, devops-vm]
-    permissions:
-      contents: read
-    concurrency:
-      group: deploy-devops-vm
-      cancel-in-progress: false
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Deploy with Ansible
-        working-directory: ansible
-        run: |
-          export PATH="$HOME/.ansible-venv/bin:$PATH"
-          ansible-playbook site.yml -e "app_tag=$GITHUB_SHA"
-
-      - name: Check through Nginx
-        run: |
-          tunnel_dir="$(mktemp -d /tmp/devops-cd.XXXXXX)"
-          socket="$tunnel_dir/ssh"
-          cleanup() {
-            ssh -S "$socket" -O exit -p 2222 devops@127.0.0.1 >/dev/null 2>&1 || true
-            rmdir "$tunnel_dir"
-          }
-          trap cleanup EXIT
-          ssh -fNM -S "$socket" -o BatchMode=yes -o ExitOnForwardFailure=yes \
-            -o ConnectTimeout=10 -p 2222 -i "$HOME/.ssh/devops_vm" \
-            -L 127.0.0.1:18080:127.0.0.1:80 devops@127.0.0.1
-          curl --fail --silent --show-error --max-time 10 http://127.0.0.1:18080/health
-deploy:
     needs: image
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, devops-vm]
