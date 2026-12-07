@@ -6,17 +6,14 @@
     append: true
 
 - name: Pull reviewed application image
-  community.docker.docker_image:
-    name: "{{ app_image }}"
-    tag: "{{ app_tag }}"
-    source: pull
-    platform: linux/amd64
+  ansible.builtin.command: >
+    docker pull --platform linux/amd64 {{ app_image }}:{{ app_tag }}
+  changed_when: false
 
 - name: Run application container
   community.docker.docker_container:
     name: "{{ app_container_name }}"
     image: "{{ app_image }}:{{ app_tag }}"
-    platform: linux/amd64
     state: started
     restart_policy: unless-stopped
     published_ports:
