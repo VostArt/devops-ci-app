@@ -131,7 +131,7 @@ jobs:
   deploy:
     needs: image
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, devops-vm]
+    runs-on: [self-hosted]
     permissions:
       contents: read
     concurrency:
